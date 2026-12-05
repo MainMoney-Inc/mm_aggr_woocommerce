@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace MainMoney\WooCommercePlugin\Tests;
 
+use MainMoney\Aggregator\Http\HttpResponse;
+use MainMoney\WooCommercePlugin\ClientFactory;
 use MainMoney\WooCommercePlugin\PaymentLinkOrders;
+use MainMoney\WooCommercePlugin\Settings;
 use PHPUnit\Framework\TestCase;
 
 final class PaymentLinkOrdersTest extends TestCase
@@ -100,5 +103,36 @@ final class PaymentLinkOrdersTest extends TestCase
         self::assertSame('EXPIRED', PaymentLinkOrders::statusPayload(['status' => 'EXPIRED'])['status']);
         self::assertTrue(PaymentLinkOrders::webhookSettlesOrder(['status' => 'SUCCESS']));
         self::assertFalse(PaymentLinkOrders::webhookSettlesOrder(['status' => 'FAILED']));
+    }
+
+    /** The same flow against the real PHP SDK resource (0.3.0), with its HTTP layer mocked. */
+    public function testWorksAgainstTheRealSdkResource(): void
+    {
+        $mock = new MockHttpClient();
+        $token = new HttpResponse(200, json_encode([
+            'access_token' => 'tok_1',
+            'token_type' => 'Bearer',
+            'expires_in' => 3600,
+            'expires_at' => (new \DateTimeImmutable('+1 hour'))->format(\DateTimeInterface::ATOM),
+        ], JSON_THROW_ON_ERROR));
+        $created = new HttpResponse(201, json_encode([
+            'id' => 'link-9',
+            'reference' => 'PL1234abcdef0123',
+            'merchant_reference' => 'WC-42',
+            'status' => 'ACTIVE',
+            'url' => 'https://pay.example/l/xyz',
+        ], JSON_THROW_ON_ERROR));
+        $mock->enqueue($token, $created);
+        $client = ClientFactory::fromSettings(new Settings('cid', 'secret', true, 'https://example.test/api/v1/', 'whsec'), $mock);
+
+        $link = (new PaymentLinkOrders())->linkForOrder($client->paymentLinks, self::ORDER);
+
+        self::assertSame('https://pay.example/l/xyz', $link['url']);
+        self::assertSame('WC-42', $link['merchant_reference']);
+        $request = $mock->history[1];
+        self::assertStringEndsWith('/payment-links/', $request['uri']);
+        self::assertSame('WC-42', $request['options']['json']['merchant_reference']);
+        self::assertSame('WC-42', $request['options']['headers']['Idempotency-Key']);
+        self::assertTrue($request['options']['json']['single_use']);
     }
 }

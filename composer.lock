@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "287a3679802b0d493ee028e4e9f6a624",
+    "content-hash": "e4fe0a9162c3570d1772de3d227e2c02",
     "packages": [
         {
             "name": "mainmoney/mm-aggr-php-sdk",
-            "version": "v0.1.1",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk.git",
-                "reference": "526c781b8094aac64ab242ebea128c2706bed37a"
+                "reference": "d6549d4ebd0a70c646c13e58bf280ba895d112f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MainMoney-Inc/mm_aggr_php_sdk/zipball/526c781b8094aac64ab242ebea128c2706bed37a",
-                "reference": "526c781b8094aac64ab242ebea128c2706bed37a",
+                "url": "https://api.github.com/repos/MainMoney-Inc/mm_aggr_php_sdk/zipball/d6549d4ebd0a70c646c13e58bf280ba895d112f8",
+                "reference": "d6549d4ebd0a70c646c13e58bf280ba895d112f8",
                 "shasum": ""
             },
             "require": {
@@ -55,7 +55,7 @@
                 "issues": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk/issues",
                 "source": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk"
             },
-            "time": "2026-10-11T01:11:47+00:00"
+            "time": "2026-12-05T19:19:42+00:00"
         }
     ],
     "packages-dev": [
