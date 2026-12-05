@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use MainMoney\Aggregator\Exception\AggregatorException;
 use MainMoney\WooCommercePlugin\ClientFactory;
+use MainMoney\WooCommercePlugin\PaymentLinkOrders;
 use MainMoney\WooCommercePlugin\PaymentVerifier;
 use MainMoney\WooCommercePlugin\RefundService;
 
@@ -46,6 +47,15 @@ class WC_Gateway_Mm_Aggr extends WC_Payment_Gateway
                 'title' => __('Title', 'woocommerce-mm-aggr'),
                 'type' => 'text',
                 'default' => __('MainMoney', 'woocommerce-mm-aggr'),
+            ],
+            'integration_type' => [
+                'title' => __('Integration type', 'woocommerce-mm-aggr'),
+                'type' => 'select',
+                'default' => 'api',
+                'options' => [
+                    'api' => __('API: pay inside the checkout (mobile money)', 'woocommerce-mm-aggr'),
+                    'payment_link' => __('Payment link: redirect to the hosted page (mobile money and card)', 'woocommerce-mm-aggr'),
+                ],
             ],
             'client_id' => [
                 'title' => __('Client ID', 'woocommerce-mm-aggr'),
@@ -91,8 +101,18 @@ class WC_Gateway_Mm_Aggr extends WC_Payment_Gateway
         return WC_Mm_Aggr_Settings::fromGateway($this)->isConfigured();
     }
 
+    public function isPaymentLinkMode(): bool
+    {
+        return $this->get_option('integration_type', 'api') === 'payment_link';
+    }
+
     public function payment_fields(): void
     {
+        if ($this->isPaymentLinkMode()) {
+            echo '<p>'.esc_html__('You will be redirected to a secure MainMoney page to pay by mobile money or card.', 'woocommerce-mm-aggr').'</p>';
+
+            return;
+        }
         // The checkout widget is mounted by assets/js/checkout.js, which requests a cart-bound session over REST.
         echo '<div class="mm-aggr-checkout" id="mm-aggr-checkout"></div>';
     }
@@ -107,6 +127,9 @@ class WC_Gateway_Mm_Aggr extends WC_Payment_Gateway
         $order = wc_get_order($order_id);
         if (!$order instanceof WC_Order) {
             return ['result' => 'failure'];
+        }
+        if ($this->isPaymentLinkMode()) {
+            return $this->processPaymentLink($order);
         }
         $reference = function_exists('WC') && WC()->session !== null ? WC()->session->get('mm_aggr_reference') : null;
         if (!is_string($reference) || $reference === '') {
@@ -148,6 +171,50 @@ class WC_Gateway_Mm_Aggr extends WC_Payment_Gateway
             'result' => 'success',
             'redirect' => $this->get_return_url($order),
         ];
+    }
+
+    /**
+     * Payment link integration: one single-use link per order, then the customer pays on the hosted page and comes
+     * back to the order-received page, which follows the outcome without blocking (webhook and status poll).
+     *
+     * @return array<string, string>
+     */
+    private function processPaymentLink(WC_Order $order): array
+    {
+        $settings = WC_Mm_Aggr_Settings::fromGateway($this);
+        $storedId = (string) $order->get_meta('_mm_aggr_link_id');
+        try {
+            $link = (new PaymentLinkOrders())->linkForOrder(
+                ClientFactory::fromSettings($settings)->paymentLinks,
+                [
+                    'order_id' => $order->get_id(),
+                    'total' => (string) $order->get_total('edit'),
+                    'currency' => $order->get_currency(),
+                    /* translators: %s order number */
+                    'title' => sprintf(__('Order %s', 'woocommerce-mm-aggr'), $order->get_order_number()),
+                    'redirect_url' => $this->get_return_url($order),
+                    'customer_name' => trim($order->get_billing_first_name().' '.$order->get_billing_last_name()),
+                    'customer_email' => $order->get_billing_email(),
+                ],
+                $storedId !== '' ? ['id' => $storedId, 'attempt' => (int) $order->get_meta('_mm_aggr_link_attempt')] : null,
+            );
+        } catch (AggregatorException $exception) {
+            wc_get_logger()->warning('MainMoney payment link failed: '.$exception->getMessage(), ['source' => 'mm-aggr']);
+            wc_add_notice(__('MainMoney could not start the payment. Please try again.', 'woocommerce-mm-aggr'), 'error');
+
+            return ['result' => 'failure'];
+        }
+        $order->update_meta_data('_mm_aggr_integration', 'payment_link');
+        $order->update_meta_data('_mm_aggr_link_id', $link['id']);
+        $order->update_meta_data('_mm_aggr_link_reference', $link['merchant_reference']);
+        $order->update_meta_data('_mm_aggr_link_attempt', $link['attempt']);
+        $order->save();
+        $order->update_status('on-hold', __('Awaiting MainMoney payment on the hosted payment page.', 'woocommerce-mm-aggr'));
+        if (function_exists('WC') && WC()->cart !== null) {
+            WC()->cart->empty_cart();
+        }
+
+        return ['result' => 'success', 'redirect' => $link['url']];
     }
 
     /**

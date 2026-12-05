@@ -7,6 +7,7 @@ use MainMoney\WooCommercePlugin\CheckoutSession;
 use MainMoney\WooCommercePlugin\ClientFactory;
 use MainMoney\WooCommercePlugin\CheckoutConfig;
 use MainMoney\WooCommercePlugin\OrderSyncPolicy;
+use MainMoney\WooCommercePlugin\PaymentLinkOrders;
 use MainMoney\WooCommercePlugin\PaymentVerifier;
 use MainMoney\WooCommercePlugin\ProxyCache;
 use MainMoney\WooCommercePlugin\ProxyService;
@@ -174,6 +175,22 @@ final class WC_Mm_Aggr_Rest
             wc_get_logger()->warning('MainMoney webhook rejected: '.$exception->getMessage(), ['source' => 'mm-aggr']);
 
             return new \WP_Error('mm_aggr_webhook', 'Invalid webhook', ['status' => 401]);
+        }
+        $linkReference = PaymentLinkOrders::linkReference($payload);
+        if ($linkReference !== null && function_exists('wc_get_orders')) {
+            // A payment made on a payment link: match the order on the link's merchant_reference.
+            $orders = wc_get_orders(['limit' => 1, 'meta_key' => '_mm_aggr_link_reference', 'meta_value' => $linkReference]);
+            $order = $orders[0] ?? null;
+            if ($order instanceof WC_Order) {
+                $status = isset($payload['status']) && is_string($payload['status']) ? $payload['status'] : '';
+                $order->add_order_note(sprintf('MainMoney webhook: %s', $status));
+                // A declined attempt leaves the link open for a retry: only a successful payment settles the order.
+                if (PaymentLinkOrders::webhookSettlesOrder($payload)) {
+                    WC_Mm_Aggr_Order_Sync::apply($order, $payload);
+                }
+            }
+
+            return new \WP_REST_Response(['received' => true], 200);
         }
         $reference = isset($payload['merchant_reference']) && is_string($payload['merchant_reference'])
             ? $payload['merchant_reference']

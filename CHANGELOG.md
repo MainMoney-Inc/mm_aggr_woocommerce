@@ -20,6 +20,12 @@
 
 ## Unreleased
 
+## 0.2.0
+
+- feat: **Integration type** setting (WooCommerce > Payments > MainMoney, or the MainMoney menu). *API* keeps the in-checkout widget (mobile money). *Payment link* creates one single-use MainMoney payment link per order (`WC-<order id>`), redirects the customer to the hosted page (mobile money and card) and brings them back to the order-received page.
+- The order is matched on the webhook's `payment_link.merchant_reference` and settled only by a successful payment (a declined attempt leaves the link open for a retry). The order-received poll follows the link without blocking the customer; an expired or cancelled link fails the order and a retry gets a new link (`WC-<id>-2`).
+- Requires the MainMoney PHP SDK `^0.3.0` (payment link `merchant_reference`).
+
 ## 0.1.9
 
 - Security: the vendored WordPress install under `examples/woocommerce-store` is no longer tracked; `scripts/bootstrap.sh` downloads it into `wordpress/`.

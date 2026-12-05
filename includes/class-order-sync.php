@@ -5,6 +5,7 @@ declare(strict_types=1);
 use MainMoney\Aggregator\Exception\AggregatorException;
 use MainMoney\WooCommercePlugin\ClientFactory;
 use MainMoney\WooCommercePlugin\OrderSyncPolicy;
+use MainMoney\WooCommercePlugin\PaymentLinkOrders;
 use MainMoney\WooCommercePlugin\PaymentVerifier;
 
 /**
@@ -67,8 +68,9 @@ final class WC_Mm_Aggr_Order_Sync
      */
     public static function refresh(WC_Order $order, WC_Gateway_Mm_Aggr $gateway, int $throttleSeconds = 2): string
     {
+        $linkId = $order->get_meta('_mm_aggr_integration') === 'payment_link' ? (string) $order->get_meta('_mm_aggr_link_id') : '';
         $reference = (string) $order->get_meta('_mm_aggr_reference');
-        if ($reference === '') {
+        if ($reference === '' && $linkId === '') {
             return PaymentVerifier::UNKNOWN;
         }
         $key = self::THROTTLE_PREFIX.$order->get_id();
@@ -83,7 +85,11 @@ final class WC_Mm_Aggr_Order_Sync
             set_transient($key, 1, $throttleSeconds);
         }
         try {
-            $payload = ClientFactory::fromSettings($settings)->status->check('deposit', $reference);
+            if ($linkId !== '') {
+                $payload = PaymentLinkOrders::statusPayload(ClientFactory::fromSettings($settings)->paymentLinks->get($linkId));
+            } else {
+                $payload = ClientFactory::fromSettings($settings)->status->check('deposit', $reference);
+            }
         } catch (AggregatorException $exception) {
             wc_get_logger()->warning('MainMoney status check failed: '.$exception->getMessage(), ['source' => 'mm-aggr']);
 

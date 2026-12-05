@@ -28,6 +28,7 @@ final class SettingsSanitizer
             $out['title'] = 'MainMoney';
         }
         $out['base_uri'] = filter_var($out['base_uri'], FILTER_VALIDATE_URL) !== false ? $out['base_uri'] : '';
+        $out['integration_type'] = ($input['integration_type'] ?? '') === 'payment_link' ? 'payment_link' : 'api';
         foreach (['enabled', 'test'] as $field) {
             $out[$field] = !empty($input[$field]) ? 'yes' : 'no';
         }

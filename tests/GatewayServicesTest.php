@@ -214,6 +214,9 @@ final class GatewayServicesTest extends TestCase
         self::assertSame('yes', $out['test']);
         self::assertSame('no', $out['enabled']);
         self::assertSame('', $out['base_uri']);
+        self::assertSame('api', $out['integration_type']);
+        self::assertSame('payment_link', SettingsSanitizer::sanitize(['integration_type' => 'payment_link'], [])['integration_type']);
+        self::assertSame('api', SettingsSanitizer::sanitize(['integration_type' => 'other'], [])['integration_type']);
     }
 
     private function settings(): Settings
