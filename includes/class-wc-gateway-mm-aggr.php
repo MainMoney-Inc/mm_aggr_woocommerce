@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use MainMoney\Aggregator\Exception\AggregatorException;
+use MainMoney\Aggregator\Exception\ApiException;
 use MainMoney\WooCommercePlugin\ClientFactory;
 use MainMoney\WooCommercePlugin\PaymentLinkOrders;
 use MainMoney\WooCommercePlugin\PaymentVerifier;
@@ -200,6 +201,13 @@ class WC_Gateway_Mm_Aggr extends WC_Payment_Gateway
             );
         } catch (AggregatorException $exception) {
             wc_get_logger()->warning('MainMoney payment link failed: '.$exception->getMessage(), ['source' => 'mm-aggr']);
+            if (stripos($exception->getMessage().' '.wp_json_encode($exception instanceof ApiException ? $exception->getErrors() : []), 'redirect') !== false) {
+                $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
+                wc_get_logger()->warning(
+                    sprintf('The redirect URL was refused. Add "%s" to Allowed redirect hosts in MainMoney (Portal > SDK preferences), or leave the list empty.', $host),
+                    ['source' => 'mm-aggr']
+                );
+            }
             wc_add_notice(__('MainMoney could not start the payment. Please try again.', 'woocommerce-mm-aggr'), 'error');
 
             return ['result' => 'failure'];
