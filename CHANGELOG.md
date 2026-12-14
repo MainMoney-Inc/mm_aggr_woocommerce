@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Payment link mode: when MainMoney refuses the redirect URL because the shop host is not in Allowed redirect hosts, the log tells which host to add.
+- Docs: allowed redirect hosts, the new Return to merchant button, and never trusting the redirect status.
+
 ## 0.1.8 (2026-10-17)
 
 - Added checkout changes

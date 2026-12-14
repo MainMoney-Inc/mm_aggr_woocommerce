@@ -94,6 +94,14 @@ and ignores already-paid orders.
 Refunds: open the order → Refund → the amount is sent to MainMoney (the order must
 have been paid through this gateway).
 
+## Returning to the shop and allowed redirect hosts
+
+In **Payment link** mode every order gets a link whose `redirect_url` is the order-received page. The hosted page returns the shopper there automatically after a successful payment, and shows a **Return to merchant** button when the payment is still pending after a long wait or has failed. The address carries `status`, `reference` and `attempt_id` parameters.
+
+> **The plugin never trusts those parameters.** The order-received page re-fetches the payment status from MainMoney (authorised by the order key) and orders are settled by the signed webhook. Do not add custom code that marks an order paid from `?status=success`.
+
+If you restrict redirects in MainMoney (**Portal > SDK preferences > Allowed redirect hosts**), add your shop host (for example `shop.example.com`). Otherwise MainMoney refuses the link (HTTP 400) and checkout shows "MainMoney could not start the payment"; the WooCommerce log (source `mm-aggr`) then says which host to add. An empty list allows any public https host.
+
 ## Go-live checklist
 
 - [ ] Test mode **off**, live Client ID / secret / webhook secret saved
