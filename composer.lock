@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e4fe0a9162c3570d1772de3d227e2c02",
+    "content-hash": "8b6597013028637dd5c629ef011196fb",
     "packages": [
         {
             "name": "mainmoney/mm-aggr-php-sdk",
-            "version": "v0.3.0",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk.git",
-                "reference": "d6549d4ebd0a70c646c13e58bf280ba895d112f8"
+                "reference": "12026e4da7ae625b1b8a29791b66fb7c171bd7b1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MainMoney-Inc/mm_aggr_php_sdk/zipball/d6549d4ebd0a70c646c13e58bf280ba895d112f8",
-                "reference": "d6549d4ebd0a70c646c13e58bf280ba895d112f8",
+                "url": "https://api.github.com/repos/MainMoney-Inc/mm_aggr_php_sdk/zipball/12026e4da7ae625b1b8a29791b66fb7c171bd7b1",
+                "reference": "12026e4da7ae625b1b8a29791b66fb7c171bd7b1",
                 "shasum": ""
             },
             "require": {
@@ -55,7 +55,7 @@
                 "issues": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk/issues",
                 "source": "https://github.com/MainMoney-Inc/mm_aggr_php_sdk"
             },
-            "time": "2026-12-05T19:19:42+00:00"
+            "time": "2026-12-14T10:46:08+00:00"
         }
     ],
     "packages-dev": [
@@ -296,11 +296,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.3.1",
+            "version": "2.4.0",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/6155239b488e95d26d1ebd95c6b4bb294d7f09db",
-                "reference": "6155239b488e95d26d1ebd95c6b4bb294d7f09db",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
                 "shasum": ""
             },
             "require": {
@@ -356,7 +356,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-08T21:09:11+00:00"
+            "time": "2026-12-04T09:27:29+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
